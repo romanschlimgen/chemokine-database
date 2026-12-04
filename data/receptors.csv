@@ -1,2 +1,2 @@
-receptor_id,name,gene_name,family,uniprot_id,notes
-CXCR4,CXCR4,CXCR4,Class A GPCR (chemokine receptor),P61073,Carried over from the original site as the single worked example.
+receptor_id,name,gene_name,family,uniprot_id,notes,tm1_start,tm1_end,tm2_start,tm2_end,tm3_start,tm3_end,tm4_start,tm4_end,tm5_start,tm5_end,tm6_start,tm6_end,tm7_start,tm7_end,h8_start,h8_end
+CXCR4,CXCR4,CXCR4,Class A GPCR (chemokine receptor),P61073,Carried over from the original site as the single worked example.,30,66,71,100,105,140,149,175,193,229,234,268,273,305,306,318

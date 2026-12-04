@@ -25,7 +25,7 @@ function renderTable(rows) {
       <td>${escapeHtml(r.chemokine_name)}</td>
       <td>${escapeHtml(r.pair_type || "")}</td>
       <td>${r.model_confidence !== null && r.model_confidence !== undefined ? r.model_confidence : '<span class="pending">pending</span>'}</td>
-      <td>${fmtNum(r.kd_nm, "nM")}</td>
+      <td>${r.pair_type === "validated" ? fmtNum(r.kd_nm, "nM") : "N/A"}</td>
       <td>${fmtNum(r.ic50_nm, "nM")}</td>
     </tr>`
     )

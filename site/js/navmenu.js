@@ -45,14 +45,23 @@
       return; // menus just stay empty if the database can't load
     }
 
-    function populate(menu, rows) {
+    function populate(menu, rows, hrefFor) {
       if (!menu) return;
-      menu.innerHTML = rows
-        .map((r) => `<a href="index.html?q=${encodeURIComponent(r.name)}">${escapeNavHtml(r.name)}</a>`)
-        .join("");
+      menu.innerHTML = rows.map((r) => `<a href="${hrefFor(r)}">${escapeNavHtml(r.name)}</a>`).join("");
     }
 
-    populate(receptorMenu, queryAll(db, "SELECT name FROM receptors ORDER BY name"));
-    populate(chemokineMenu, queryAll(db, "SELECT name FROM chemokines ORDER BY name"));
+    // Receptor dropdown goes to that receptor's own dedicated page; the
+    // Chemokine dropdown still just filters the pair table (no chemokine
+    // detail page yet).
+    populate(
+      receptorMenu,
+      queryAll(db, "SELECT receptor_id, name FROM receptors ORDER BY name"),
+      (r) => `receptor.html?receptor=${encodeURIComponent(r.receptor_id)}`
+    );
+    populate(
+      chemokineMenu,
+      queryAll(db, "SELECT name FROM chemokines ORDER BY name"),
+      (r) => `index.html?q=${encodeURIComponent(r.name)}`
+    );
   })();
 })();

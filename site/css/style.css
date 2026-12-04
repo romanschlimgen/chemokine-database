@@ -305,3 +305,46 @@ a.pair-link:hover { text-decoration: underline; }
 .note { color: var(--text-dim); font-size: 13px; margin-top: 8px; }
 
 .loading { color: var(--text-dim); padding: 24px; text-align: center; }
+
+.sequence-block {
+  font-family: "SF Mono", "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.7;
+  word-break: break-all;
+  background: #f7f8f9;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px;
+  color: var(--text);
+}
+
+.ligand-list { list-style: none; margin: 0; padding: 0; }
+.ligand-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.ligand-list li:last-child { border-bottom: none; }
+.ligand-list a { color: var(--accent); text-decoration: none; font-weight: 600; }
+.ligand-list a:hover { text-decoration: underline; }
+.ligand-list .note { margin: 0; }
+
+#snakeSvg { width: 100%; height: auto; overflow: visible; display: block; }
+
+.snake-panel { position: relative; }
+.validated-ligands-card {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 240px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  z-index: 2;
+}
+.validated-ligands-card h2 { margin: 0 0 4px 0; }
+.validated-ligands-card .ligand-list li { padding: 6px 0; }

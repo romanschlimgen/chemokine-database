@@ -84,7 +84,15 @@ def main():
     cur.execute(
         """CREATE TABLE receptors (
             receptor_id TEXT PRIMARY KEY, name TEXT, gene_name TEXT,
-            family TEXT, uniprot_id TEXT, notes TEXT)"""
+            family TEXT, uniprot_id TEXT, notes TEXT,
+            tm1_start INTEGER, tm1_end INTEGER, tm2_start INTEGER, tm2_end INTEGER,
+            tm3_start INTEGER, tm3_end INTEGER, tm4_start INTEGER, tm4_end INTEGER,
+            tm5_start INTEGER, tm5_end INTEGER, tm6_start INTEGER, tm6_end INTEGER,
+            tm7_start INTEGER, tm7_end INTEGER, h8_start INTEGER, h8_end INTEGER)"""
+    )
+    cur.execute(
+        """CREATE TABLE receptor_residues (
+            receptor_id TEXT, resnum INTEGER, resname TEXT)"""
     )
     cur.execute(
         """CREATE TABLE chemokines (
@@ -118,10 +126,12 @@ def main():
             pair_id TEXT, chain_role TEXT, resnum INTEGER, resname TEXT)"""
     )
 
+    tm_fields = [f"tm{i}_{end}" for i in range(1, 8) for end in ("start", "end")] + ["h8_start", "h8_end"]
     receptors = read_csv(DATA_DIR / "receptors.csv")
     cur.executemany(
-        "INSERT INTO receptors VALUES (:receptor_id,:name,:gene_name,:family,:uniprot_id,:notes)",
-        receptors,
+        f"""INSERT INTO receptors VALUES (:receptor_id,:name,:gene_name,:family,:uniprot_id,:notes,
+           {",".join(":" + f for f in tm_fields)})""",
+        [{**r, **{f: r.get(f) or None for f in tm_fields}} for r in receptors],
     )
 
     chemokines = read_csv(DATA_DIR / "chemokines.csv")
@@ -162,6 +172,7 @@ def main():
     # structure_file is optional — a pair can exist with binding data only,
     # pending a structural model, and the site just skips the structure
     # viewer and contact diagram for it.
+    receptor_seq_done = set()
     for p in pairs:
         if not p["structure_file"]:
             continue
@@ -170,6 +181,19 @@ def main():
             print(f"  WARNING: structure file missing for {p['pair_id']}: {src}")
             continue
         shutil.copy(src, SITE_DATA_DIR / "structures" / p["structure_file"])
+
+        # Full receptor sequence for its dedicated receptor page + snake plot —
+        # taken from the first structure we see for this receptor (CSV order).
+        if p["receptor_id"] not in receptor_seq_done:
+            receptor_res = parse_pdb_atoms(src, p["receptor_chain"])
+            cur.executemany(
+                "INSERT INTO receptor_residues VALUES (:receptor_id, :resnum, :resname)",
+                [
+                    {"receptor_id": p["receptor_id"], "resnum": resnum, "resname": info["resname"]}
+                    for resnum, info in receptor_res.items()
+                ],
+            )
+            receptor_seq_done.add(p["receptor_id"])
 
         override = DATA_DIR / "contacts" / f"{p['pair_id']}.csv"
         if override.exists():

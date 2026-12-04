@@ -239,7 +239,7 @@ function fmtNum(v, unit) {
             (r) => `
           <p>
             <strong>${escapeHtml(r.assay_type || "Assay")}:</strong>
-            K<sub>d</sub> ${fmtNum(r.kd_nm, "nM")}, IC<sub>50</sub> ${fmtNum(r.ic50_nm, "nM")}
+            K<sub>d</sub> ${pair.pair_type === "validated" ? fmtNum(r.kd_nm, "nM") : "N/A"}, IC<sub>50</sub> ${fmtNum(r.ic50_nm, "nM")}
             ${r.n_replicates ? `(n=${r.n_replicates})` : ""}
             ${r.analysis_method ? `<br><span class="note">Analysis: ${escapeHtml(r.analysis_method)}</span>` : ""}
             ${r.notes ? `<br><span class="note">${escapeHtml(r.notes)}</span>` : ""}

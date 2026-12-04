@@ -22,6 +22,7 @@ Nothing else needs to change.
 | `family` | e.g. "Class A GPCR" |
 | `uniprot_id` | |
 | `notes` | free text |
+| `tm1_start,tm1_end` … `tm7_start,tm7_end`, `h8_start,h8_end` | residue number (matching the numbering used in your structure PDBs) where each of the 7 transmembrane helices — and, optionally, helix 8 — starts/ends. **Pull these from GPCRdb's own per-residue segment data**, not UniProt's "Transmembrane" annotations: GPCRdb defines TM/loop boundaries structurally (from its own generic residue numbering), and its snake plot — the one this site's is modeled on — is laid out against those boundaries, not UniProt's sequence-based ones. Fetch `https://gpcrdb.org/services/residues/extended/<gpcrdb_slug>/` (the slug is the receptor's GPCRdb protein identifier, e.g. `cxcr4_human`), and take the min/max `sequence_number` per `protein_segment` value (`TM1`...`TM7`, `H8`). Leave all 14 TM fields blank if you don't have this yet — the receptor page just skips the snake plot for that receptor; `h8_start`/`h8_end` can stay blank even with the 7 TMs filled in (helix 8 just won't be drawn). The loop/N-/C-terminal regions aren't entered separately; the site derives them as whatever's in between/outside the TMs (and H8, if given) you provide.
 
 ### `chemokines.csv`
 | column | meaning |
@@ -108,6 +109,11 @@ Put every PDB model referenced by `pairs.csv` in `data/structures/`. The build
 script parses every residue of the receptor and chemokine chains straight out
 of the PDB file (not just the ones that happen to contact each other) to
 drive the circular contact diagram, so no separate residue list is needed.
+
+The receptor's full sequence (shown on its dedicated receptor page, and used
+to lay out the snake plot together with the `tm*_start`/`tm*_end` columns
+above) is likewise pulled straight from the first structure PDB listed for
+that receptor in `pairs.csv` — nothing to add by hand.
 
 ## Contact overrides (optional)
 
