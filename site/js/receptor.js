@@ -57,7 +57,7 @@ function formatFasta(header, seq) {
 
   const residues = queryAll(
     db,
-    "SELECT resnum, resname FROM receptor_residues WHERE receptor_id = ? ORDER BY resnum",
+    "SELECT resnum, resname, generic_number FROM receptor_residues WHERE receptor_id = ? ORDER BY resnum",
     [receptorId]
   );
 
@@ -94,7 +94,7 @@ function formatFasta(header, seq) {
         <h2>Validated ligands</h2>
         ${ligandListHtml(validated, true)}
       </div>
-      <svg id="snakeSvg" width="100%"></svg>
+      <svg id="snakeSvg" class="diagram-svg" width="100%"></svg>
       <div class="note" id="snakeNote"></div>
     </div>
 
@@ -116,8 +116,6 @@ function formatFasta(header, seq) {
         ${ligandListHtml(otherTested, false)}
       </div>
     </div>
-
-    ${receptor.notes ? `<div class="panel"><h2>Notes</h2><p>${escapeHtml(receptor.notes)}</p></div>` : ""}
   `;
 
   if (oneLetterSeq) {

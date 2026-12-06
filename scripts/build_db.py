@@ -92,12 +92,16 @@ def main():
     )
     cur.execute(
         """CREATE TABLE receptor_residues (
-            receptor_id TEXT, resnum INTEGER, resname TEXT)"""
+            receptor_id TEXT, resnum INTEGER, resname TEXT, generic_number TEXT)"""
     )
     cur.execute(
         """CREATE TABLE chemokines (
             chemokine_id TEXT PRIMARY KEY, name TEXT, systematic_name TEXT,
             class TEXT, uniprot_id TEXT, notes TEXT)"""
+    )
+    cur.execute(
+        """CREATE TABLE chemokine_residues (
+            chemokine_id TEXT, resnum INTEGER, resname TEXT, section TEXT, ccn TEXT)"""
     )
     cur.execute(
         """CREATE TABLE pairs (
@@ -173,6 +177,7 @@ def main():
     # pending a structural model, and the site just skips the structure
     # viewer and contact diagram for it.
     receptor_seq_done = set()
+    chemokine_seq_done = set()
     for p in pairs:
         if not p["structure_file"]:
             continue
@@ -186,14 +191,51 @@ def main():
         # taken from the first structure we see for this receptor (CSV order).
         if p["receptor_id"] not in receptor_seq_done:
             receptor_res = parse_pdb_atoms(src, p["receptor_chain"])
+            gn_csv = DATA_DIR / "generic_numbers" / f"{p['receptor_id']}.csv"
+            generic_numbers = (
+                {int(r["resnum"]): r["generic_number"] for r in read_csv(gn_csv)}
+                if gn_csv.exists()
+                else {}
+            )
             cur.executemany(
-                "INSERT INTO receptor_residues VALUES (:receptor_id, :resnum, :resname)",
+                "INSERT INTO receptor_residues VALUES (:receptor_id, :resnum, :resname, :generic_number)",
                 [
-                    {"receptor_id": p["receptor_id"], "resnum": resnum, "resname": info["resname"]}
+                    {
+                        "receptor_id": p["receptor_id"],
+                        "resnum": resnum,
+                        "resname": info["resname"],
+                        "generic_number": generic_numbers.get(resnum),
+                    }
                     for resnum, info in receptor_res.items()
                 ],
             )
             receptor_seq_done.add(p["receptor_id"])
+
+        # Same, for the chemokine's own dedicated page + sequence diagram.
+        if p["chemokine_id"] not in chemokine_seq_done:
+            chemokine_res = parse_pdb_atoms(src, p["chemokine_chain"])
+            section_csv = DATA_DIR / "chemokine_sections" / f"{p['chemokine_id']}.csv"
+            sections = {}
+            ccns = {}
+            if section_csv.exists():
+                for r in read_csv(section_csv):
+                    resnum = int(r["resnum"])
+                    sections[resnum] = r["section"]
+                    ccns[resnum] = r.get("ccn") or None
+            cur.executemany(
+                "INSERT INTO chemokine_residues VALUES (:chemokine_id, :resnum, :resname, :section, :ccn)",
+                [
+                    {
+                        "chemokine_id": p["chemokine_id"],
+                        "resnum": resnum,
+                        "resname": info["resname"],
+                        "section": sections.get(resnum),
+                        "ccn": ccns.get(resnum),
+                    }
+                    for resnum, info in chemokine_res.items()
+                ],
+            )
+            chemokine_seq_done.add(p["chemokine_id"])
 
         override = DATA_DIR / "contacts" / f"{p['pair_id']}.csv"
         if override.exists():

@@ -22,7 +22,7 @@ function renderTable(rows) {
       (r) => `
     <tr>
       <td><a class="pair-link" href="pair.html?pair=${encodeURIComponent(r.pair_id)}">${escapeHtml(r.receptor_name)}</a></td>
-      <td>${escapeHtml(r.chemokine_name)}</td>
+      <td><a class="pair-link" href="chemokine.html?chemokine=${encodeURIComponent(r.chemokine_id)}">${escapeHtml(r.chemokine_name)}</a></td>
       <td>${escapeHtml(r.pair_type || "")}</td>
       <td>${r.model_confidence !== null && r.model_confidence !== undefined ? r.model_confidence : '<span class="pending">pending</span>'}</td>
       <td>${r.pair_type === "validated" ? fmtNum(r.kd_nm, "nM") : "N/A"}</td>
@@ -58,7 +58,7 @@ function renderTable(rows) {
 
   const allRows = queryAll(
     db,
-    `SELECT p.pair_id, r.name AS receptor_name, c.name AS chemokine_name,
+    `SELECT p.pair_id, r.name AS receptor_name, c.chemokine_id, c.name AS chemokine_name,
             p.pair_type, p.model_confidence, b.kd_nm, b.ic50_nm
      FROM pairs p
      JOIN receptors r ON p.receptor_id = r.receptor_id

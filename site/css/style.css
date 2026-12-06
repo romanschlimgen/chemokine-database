@@ -257,7 +257,7 @@ a.pair-link:hover { text-decoration: underline; }
 }
 
 .download-row {
-  margin: -4px 0 20px;
+  margin: 12px 0 20px;
 }
 
 .btn-download {
@@ -332,10 +332,11 @@ a.pair-link:hover { text-decoration: underline; }
 .ligand-list a:hover { text-decoration: underline; }
 .ligand-list .note { margin: 0; }
 
-#snakeSvg { width: 100%; height: auto; overflow: visible; display: block; }
+.diagram-svg { width: 70%; height: auto; overflow: visible; display: block; margin: 0 auto; transform: translateX(-20%); }
 
 .snake-panel { position: relative; }
-.validated-ligands-card {
+.validated-ligands-card,
+.validated-receptors-card {
   position: absolute;
   top: 16px;
   right: 16px;
@@ -346,5 +347,15 @@ a.pair-link:hover { text-decoration: underline; }
   padding: 12px 14px;
   z-index: 2;
 }
-.validated-ligands-card h2 { margin: 0 0 4px 0; }
-.validated-ligands-card .ligand-list li { padding: 6px 0; }
+.validated-ligands-card h2,
+.validated-receptors-card h2 { margin: 0 0 4px 0; }
+.validated-ligands-card .ligand-list li,
+.validated-receptors-card .ligand-list li { padding: 6px 0; }
+
+/* Both diagrams put content under the panel's top-right corner early on
+   (the snake plot's ECL2/ECL3, the chemokine diagram's own full-width first
+   row), so both cards start lower rather than sitting right under the panel
+   header — kept as one shared rule so the two pages place this card
+   identically. */
+.validated-ligands-card,
+.validated-receptors-card { top: 60px; }

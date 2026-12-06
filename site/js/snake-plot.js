@@ -80,11 +80,11 @@ function whereBezier(p0, p1, p2, step, stop, p3) {
 
 // ---- Residue + label drawing (diagrams.py: DrawResidue) ----
 
-function drawResidue(x, y, aa, resnum, radius, cls) {
+function drawResidue(x, y, aa, resnum, radius, cls, gn) {
   x = Math.round(x);
   y = Math.round(y);
   return (
-    `<circle class="${cls} rcircle" cx="${x}" cy="${y}" r="${radius}" stroke="${INK_COLOR}" stroke-width="${CIRCLE_STROKE_WIDTH}" fill="white" data-aa="${aa}" data-resnum="${resnum}"/>` +
+    `<circle class="${cls} rcircle" cx="${x}" cy="${y}" r="${radius}" stroke="${INK_COLOR}" stroke-width="${CIRCLE_STROKE_WIDTH}" fill="white" data-aa="${aa}" data-resnum="${resnum}" data-gn="${gn || ""}"/>` +
     `<text x="${x}" y="${y + 2}" text-anchor="middle" dominant-baseline="middle" font-family="${FONT_FAMILY}" font-size="${RESIDUE_FONT_SIZE}" font-weight="bold" fill="${INK_COLOR}" class="rtext" style="pointer-events: none;">${aa}</text>`
   );
 }
@@ -142,7 +142,7 @@ function layoutHelix(residues, helixNum, startX) {
   for (let i = 0; i < rs.length; i++) {
     const x = Math.round(startX - rowPos * RESIDUE_RADIUS * 1.6 + indentX);
     const y = Math.round(startY + row * RESIDUE_RADIUS * 2.4 + rowPos * RESIDUE_RADIUS * 0.5 + indentY);
-    points.push({ resnum: rs[i].resnum, aa: letterFor(rs[i].resname), x, y });
+    points.push({ resnum: rs[i].resnum, aa: letterFor(rs[i].resname), gn: rs[i].generic_number, x, y });
 
     rowPos += 1;
     if (rowPos === 1 && row !== 0) {
@@ -186,7 +186,7 @@ function layoutHelix8(residues, tm7Bottom) {
   for (let i = 0; i < residues.length; i++) {
     const x = Math.round(startX + row * RESIDUE_RADIUS * 2.4 - rowPos * RESIDUE_RADIUS * 0.5 + indentY);
     const y = Math.round(startY + rowPos * RESIDUE_RADIUS * 1.6 + indentX);
-    points.push({ resnum: residues[i].resnum, aa: letterFor(residues[i].resname), x, y });
+    points.push({ resnum: residues[i].resnum, aa: letterFor(residues[i].resname), gn: residues[i].generic_number, x, y });
 
     rowPos += 1;
     if (rowPos === 1 && row !== 0) {
@@ -264,7 +264,7 @@ function layoutLoop(loop, anchor1, anchor2) {
   let outerY = null, outerX = boxX;
   for (let i = 0; i < n; i++) {
     const xy = whereBezier([x1, y1], c1, c2, 0.001, pos, [x2, y2]);
-    points.push({ resnum: residues[i].resnum, aa: letterFor(residues[i].resname), x: xy[0], y: xy[1] });
+    points.push({ resnum: residues[i].resnum, aa: letterFor(residues[i].resname), gn: residues[i].generic_number, x: xy[0], y: xy[1] });
     pos += BETWEEN_RESIDUES;
     if (outerY === null || (orientation === -1 && xy[1] < outerY) || (orientation === 1 && xy[1] > outerY)) {
       outerY = xy[1];
@@ -291,6 +291,13 @@ function layoutTerminal(residues, anchor, orientation, xMax, yTarget) {
   const bezierY = (yTarget + y1) / 2 + 60 * orientation;
   const p0 = [x1, y1], p1 = [bezierX, bezierY], p2 = [x2, y2];
   const length = lengthBezier(p0, p1, p2, 0.001);
+  // Which way the row-wrap stacks once the tail runs past the initial
+  // bezier reach — driven by where yTarget actually sits relative to the
+  // anchor, not by "orientation" (which is purely the horizontal side the
+  // tail reaches toward). In GPCRdb's own N-/C-term calls these two always
+  // agree, but a caller can reach toward one horizontal side while still
+  // wanting the tail to keep climbing (or descending) vertically.
+  const vDir = Math.sign(y2 - y1) || orientation;
 
   let pos = 40;
   let bend = 0, posBend = 0, bendDirection = -orientation;
@@ -306,10 +313,10 @@ function layoutTerminal(residues, anchor, orientation, xMax, yTarget) {
       let nx = cur.x, ny = cur.y;
       if (posBend === 0 && bend !== 0) {
         nx -= BETWEEN_RESIDUES * bendDirection;
-        ny += (orientation * distanceBetweenRows) / 2;
+        ny += (vDir * distanceBetweenRows) / 2;
       } else if (posBend === BETWEEN_RESIDUES && bend !== 0) {
         nx += BETWEEN_RESIDUES * bendDirection;
-        ny += (orientation * distanceBetweenRows) / 2;
+        ny += (vDir * distanceBetweenRows) / 2;
       } else {
         nx += BETWEEN_RESIDUES * bendDirection;
       }
@@ -323,7 +330,7 @@ function layoutTerminal(residues, anchor, orientation, xMax, yTarget) {
     }
     if (i === 0) firstPoint = { x: cur.x, y: cur.y };
     if (bend === 0) labely = cur.y;
-    points.push({ resnum: residues[i].resnum, aa: letterFor(residues[i].resname), x: cur.x, y: cur.y });
+    points.push({ resnum: residues[i].resnum, aa: letterFor(residues[i].resname), gn: residues[i].generic_number, x: cur.x, y: cur.y });
     pos += BETWEEN_RESIDUES;
   }
 
@@ -360,7 +367,7 @@ function renderSnakePlot(svgSelector, { residues, tmBounds, h8Bounds }) {
   }
   for (const layout of helixLayouts) {
     for (const d of layout.connectors) paths += `<path d="${d}" stroke="${LINE_COLOR}" fill="none" stroke-width="${PATH_STROKE_WIDTH}"/>`;
-    for (const p of layout.points) circles += drawResidue(p.x, p.y, p.aa, p.resnum, RESIDUE_RADIUS, "TM rcircle-tm");
+    for (const p of layout.points) circles += drawResidue(p.x, p.y, p.aa, p.resnum, RESIDUE_RADIUS, "TM rcircle-tm", p.gn);
   }
 
   // Helix 8 (optional — only drawn when the receptor has h8 boundary data)
@@ -371,7 +378,7 @@ function renderSnakePlot(svgSelector, { residues, tmBounds, h8Bounds }) {
     for (const p of h8Layout.points) extendX(p.x);
     if (h8Layout.connectFromTM7) paths += `<path d="${h8Layout.connectFromTM7}" stroke="${LINE_COLOR}" fill="none" stroke-width="${PATH_STROKE_WIDTH}"/>`;
     for (const d of h8Layout.connectors) paths += `<path d="${d}" stroke="${LINE_COLOR}" fill="none" stroke-width="${PATH_STROKE_WIDTH}"/>`;
-    for (const p of h8Layout.points) circles += drawResidue(p.x, p.y, p.aa, p.resnum, RESIDUE_RADIUS, "H8 rcircle-tm");
+    for (const p of h8Layout.points) circles += drawResidue(p.x, p.y, p.aa, p.resnum, RESIDUE_RADIUS, "H8 rcircle-tm", p.gn);
   }
 
   // Loops (ICL1-3 / ECL1-3)
@@ -398,7 +405,7 @@ function renderSnakePlot(svgSelector, { residues, tmBounds, h8Bounds }) {
   for (const layout of loopLayouts) {
     if (!layout) continue;
     paths += `<path d="${layout.pathD}" stroke="${LINE_COLOR}" fill="none" stroke-width="${PATH_STROKE_WIDTH}"/>`;
-    for (const p of layout.points) circles += drawResidue(p.x, p.y, p.aa, p.resnum, RESIDUE_RADIUS - 1, "loop");
+    for (const p of layout.points) circles += drawResidue(p.x, p.y, p.aa, p.resnum, RESIDUE_RADIUS - 1, "loop", p.gn);
     labels += drawLabel(layout.label.x, layout.label.y, layout.label.text, 35);
   }
 
@@ -416,13 +423,13 @@ function renderSnakePlot(svgSelector, { residues, tmBounds, h8Bounds }) {
   if (nTermLayout) {
     const a = helixLayouts[0].top;
     paths += `<line x1="${a.x}" y1="${a.y}" x2="${nTermLayout.firstPoint.x}" y2="${nTermLayout.firstPoint.y}" stroke="${LINE_COLOR}" stroke-width="${PATH_STROKE_WIDTH}"/>`;
-    for (const p of nTermLayout.points.slice().reverse()) circles += drawResidue(p.x, p.y, p.aa, p.resnum, RESIDUE_RADIUS - 1, "term");
+    for (const p of nTermLayout.points.slice().reverse()) circles += drawResidue(p.x, p.y, p.aa, p.resnum, RESIDUE_RADIUS - 1, "term", p.gn);
     labels += drawLabel(nTermLayout.label.x, nTermLayout.label.y, "N-term", 50);
   }
   if (cTermLayout) {
     const a = cTermAnchor;
     paths += `<line x1="${a.x}" y1="${a.y}" x2="${cTermLayout.firstPoint.x}" y2="${cTermLayout.firstPoint.y}" stroke="${LINE_COLOR}" stroke-width="${PATH_STROKE_WIDTH}"/>`;
-    for (const p of cTermLayout.points) circles += drawResidue(p.x, p.y, p.aa, p.resnum, RESIDUE_RADIUS - 1, "term");
+    for (const p of cTermLayout.points) circles += drawResidue(p.x, p.y, p.aa, p.resnum, RESIDUE_RADIUS - 1, "term", p.gn);
     labels += drawLabel(cTermLayout.label.x, cTermLayout.label.y, "C-term", 50);
   }
 
@@ -446,40 +453,57 @@ function renderSnakePlot(svgSelector, { residues, tmBounds, h8Bounds }) {
   const pad = 40;
   const vbX = minX - pad, vbY = minYv - pad, vbW = maxXv - minX + pad * 2, vbH = maxYv - minYv + pad * 2;
 
-  // Hover tooltip (diagrams.py: drawToolTip / GPCRdb's own hover-residue
-  // label) — a small floating box with the residue's letter + position,
-  // shown instantly above whichever circle the cursor is over. Positioned
-  // off the hovered circle's own cx/cy rather than the cursor, so it always
-  // sits directly above that residue regardless of page scroll/zoom.
+  svg.setAttribute("viewBox", `${vbX} ${vbY} ${vbW} ${vbH}`);
+  svg.innerHTML = paths + circles + labels;
+  attachResidueTooltips(svg);
+}
+
+// ---- Hover tooltip (diagrams.py: drawToolTip / GPCRdb's own hover-residue
+// label) — a small floating box with the residue's letter + position (and,
+// where known, a generic number on a second line), shown instantly above
+// whichever circle the cursor is over. Positioned off the hovered circle's
+// own cx/cy rather than the cursor, so it always sits directly above that
+// residue regardless of page scroll/zoom. Shared by the receptor snake plot
+// and the chemokine sequence diagram — both draw residues with drawResidue(),
+// which is what stamps the data-aa/data-resnum/data-gn attributes this reads. ----
+
+function attachResidueTooltips(svg) {
   const tooltip =
     '<g id="snakeTooltip" style="pointer-events: none; opacity: 0; transition: opacity 0.08s ease;">' +
     `<rect rx="4" ry="4" fill="${INK_COLOR}"></rect>` +
     `<text text-anchor="middle" font-family="${FONT_FAMILY}" font-size="13" font-weight="bold" fill="#ffffff"></text>` +
+    `<text text-anchor="middle" font-family="${FONT_FAMILY}" font-size="11" font-weight="normal" fill="#ffffff"></text>` +
     "</g>";
-
-  svg.setAttribute("viewBox", `${vbX} ${vbY} ${vbW} ${vbH}`);
-  svg.innerHTML = paths + circles + labels + tooltip;
+  svg.insertAdjacentHTML("beforeend", tooltip);
 
   const tooltipEl = svg.querySelector("#snakeTooltip");
   const tooltipRect = tooltipEl.querySelector("rect");
-  const tooltipText = tooltipEl.querySelector("text");
-  const padX = 6, padY = 4;
+  const [tooltipText, tooltipGnText] = tooltipEl.querySelectorAll("text");
+  const padX = 6, padY = 4, lineGap = 2;
   svg.querySelectorAll("circle.rcircle").forEach((circle) => {
     circle.addEventListener("mouseenter", () => {
       const cx = parseFloat(circle.getAttribute("cx"));
       const cy = parseFloat(circle.getAttribute("cy"));
       const r = parseFloat(circle.getAttribute("r"));
+      const gn = circle.dataset.gn;
       tooltipText.textContent = `${circle.dataset.aa}${circle.dataset.resnum}`;
+      tooltipGnText.textContent = gn || "";
+      tooltipGnText.style.display = gn ? "" : "none";
       const bbox = tooltipText.getBBox();
-      const w = bbox.width + padX * 2;
-      const h = bbox.height + padY * 2;
+      const gnBbox = gn ? tooltipGnText.getBBox() : null;
+      const w = Math.max(bbox.width, gnBbox ? gnBbox.width : 0) + padX * 2;
+      const h = bbox.height + (gnBbox ? gnBbox.height + lineGap : 0) + padY * 2;
       const ty = cy - r - h - 4;
       tooltipRect.setAttribute("x", cx - w / 2);
       tooltipRect.setAttribute("y", ty);
       tooltipRect.setAttribute("width", w);
       tooltipRect.setAttribute("height", h);
       tooltipText.setAttribute("x", cx);
-      tooltipText.setAttribute("y", ty + h / 2 + bbox.height / 2 - 2);
+      tooltipText.setAttribute("y", ty + padY + bbox.height - 2);
+      if (gnBbox) {
+        tooltipGnText.setAttribute("x", cx);
+        tooltipGnText.setAttribute("y", ty + padY + bbox.height + lineGap + gnBbox.height - 2);
+      }
       tooltipEl.style.opacity = "1";
     });
     circle.addEventListener("mouseleave", () => {

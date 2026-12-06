@@ -24,6 +24,45 @@ Nothing else needs to change.
 | `notes` | free text |
 | `tm1_start,tm1_end` … `tm7_start,tm7_end`, `h8_start,h8_end` | residue number (matching the numbering used in your structure PDBs) where each of the 7 transmembrane helices — and, optionally, helix 8 — starts/ends. **Pull these from GPCRdb's own per-residue segment data**, not UniProt's "Transmembrane" annotations: GPCRdb defines TM/loop boundaries structurally (from its own generic residue numbering), and its snake plot — the one this site's is modeled on — is laid out against those boundaries, not UniProt's sequence-based ones. Fetch `https://gpcrdb.org/services/residues/extended/<gpcrdb_slug>/` (the slug is the receptor's GPCRdb protein identifier, e.g. `cxcr4_human`), and take the min/max `sequence_number` per `protein_segment` value (`TM1`...`TM7`, `H8`). Leave all 14 TM fields blank if you don't have this yet — the receptor page just skips the snake plot for that receptor; `h8_start`/`h8_end` can stay blank even with the 7 TMs filled in (helix 8 just won't be drawn). The loop/N-/C-terminal regions aren't entered separately; the site derives them as whatever's in between/outside the TMs (and H8, if given) you provide.
 
+### `generic_numbers/<receptor_id>.csv` — optional, powers the GPCRdb numbering shown on residue hover
+| column | meaning |
+|---|---|
+| `resnum` | residue number, matching the structure PDB numbering used elsewhere for this receptor |
+| `generic_number` | the residue's generic number in plain `helix.position` form, e.g. `1.24` (not GPCRdb's own `1.24x24` display form) |
+
+Pull this from the same `https://gpcrdb.org/services/residues/extended/<gpcrdb_slug>/` endpoint used for
+the TM boundaries above: each entry has a `sequence_number` and (for TM/H8 residues only) an
+`alternative_generic_numbers` list; take the entry with `"scheme": "BW"` and use its `label` (e.g. `1.24`),
+not the top-level `display_generic_number` (which is the same number in GPCRdb's own `x`-suffixed form,
+e.g. `1.24x24`). Write one CSV row per residue that has a `BW` entry. Residues outside TM1–7/H8 (loops,
+termini) have no generic number, so they're simply absent from this file — the hover tooltip just won't
+show a second line for them. If this file doesn't exist for a receptor, the snake plot still renders;
+residues just hover with their amino acid + position only.
+
+### `chemokine_sections/<chemokine_id>.csv` — optional, powers the sectioned sequence diagram on the chemokine page
+| column | meaning |
+|---|---|
+| `resnum` | residue number, matching the structure PDB numbering used elsewhere for this chemokine |
+| `section` | which part of the canonical chemokine fold that residue belongs to: `NTc` (N-terminus, before the first conserved Cys), `CX` (the conserved Cys motif itself), `cxb1` (N-loop, Cys motif to β1), `B1`/`B2`/`B3` (the three core β-strands), `b1b2` (30s loop), `b2b3` (40s loop/3₁₀ region), `b3h` (loop into the C-terminal helix), `H` (C-terminal α-helix), `CT` (disordered C-terminal tail beyond the helix) |
+| `ccn` | optional — the residue's full Common Chemokine Numbering position within its section (e.g. `B1.3`, `NTc.Cm5`), shown as a second line on residue hover (the same role `generic_number` plays for receptors). Leave blank/omit the column if you don't have it; the diagram still renders and hovers with just the amino acid + position. |
+
+Pull both of these from St. Jude's Common Chemokine Numbering (CCN) reference table at
+`https://chemokine.stjude.org/chemokine-numbering.html`, which aligns every known chemokine against a
+shared set of positions (one column per position, e.g. `B1.1`...`B1.7`, or `NTc.Cm5` for the variable-length
+termini, counted from a fixed reference frame) so equivalent structural positions line up across chemokines
+of different lengths. The table itself is a client-side `reactable` widget — its full data is embedded in a
+`<script type="application/json" data-for="...">` tag on the page (column-oriented: `data.protein` is the
+array of chemokine names, `data["<column id>"]` the parallel array of cells for that column), so the
+easiest way to pull it is in-browser (e.g. via `javascript_tool`), not a bare HTTP fetch of the page (which
+St. Jude's server 403s). For a given chemokine, read off its row, drop every position where its cell is `-`
+(meaning that chemokine has no residue there), and keep each remaining column header verbatim as that
+residue's `ccn` value; the part of it before the last `.` is `section` (e.g. `B1.3` → `B1`). Align the
+resulting label-per-residue sequence against this chemokine's own structure-derived sequence (as plain
+one-letter residues, in `resnum` order) to find where it starts in St. Jude's numbering, since the
+structure may be missing a signal peptide or long disordered stretches the reference table still carries.
+If this file doesn't exist for a chemokine, the sequence diagram still renders, just as one undivided
+sequence with no section labels.
+
 ### `chemokines.csv`
 | column | meaning |
 |---|---|

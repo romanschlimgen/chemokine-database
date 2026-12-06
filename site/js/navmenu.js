@@ -50,9 +50,7 @@
       menu.innerHTML = rows.map((r) => `<a href="${hrefFor(r)}">${escapeNavHtml(r.name)}</a>`).join("");
     }
 
-    // Receptor dropdown goes to that receptor's own dedicated page; the
-    // Chemokine dropdown still just filters the pair table (no chemokine
-    // detail page yet).
+    // Both dropdowns go to that receptor's/chemokine's own dedicated page.
     populate(
       receptorMenu,
       queryAll(db, "SELECT receptor_id, name FROM receptors ORDER BY name"),
@@ -60,8 +58,8 @@
     );
     populate(
       chemokineMenu,
-      queryAll(db, "SELECT name FROM chemokines ORDER BY name"),
-      (r) => `index.html?q=${encodeURIComponent(r.name)}`
+      queryAll(db, "SELECT chemokine_id, name FROM chemokines ORDER BY name"),
+      (r) => `chemokine.html?chemokine=${encodeURIComponent(r.chemokine_id)}`
     );
   })();
 })();

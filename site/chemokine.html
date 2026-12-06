@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Chemokine detail — Chemokine–Chemokine Receptor Database</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <nav class="site-nav">
+    <div class="nav-left">
+      <a class="brand" href="index.html"><img src="assets/chemokinedb.png" alt="Chemokine Database — home" /></a>
+    </div>
+    <div class="nav-right">
+      <a href="index.html">Home</a>
+      <div class="nav-dropdown">
+        <button class="nav-dropdown-toggle" type="button">Receptor</button>
+        <div class="nav-dropdown-menu" id="receptorMenu"></div>
+      </div>
+      <div class="nav-dropdown">
+        <button class="nav-dropdown-toggle" type="button">Chemokine</button>
+        <div class="nav-dropdown-menu" id="chemokineMenu"></div>
+      </div>
+      <a href="https://romanschlimgen.github.io/ckrmodeling/" target="_blank" rel="noopener">Paper</a>
+      <form class="nav-search" id="navSearchForm">
+        <input type="text" id="navSearchInput" placeholder="Search…" />
+      </form>
+    </div>
+  </nav>
+
+  <main>
+    <a class="back-link" href="index.html">&larr; Back to all pairs</a>
+    <div id="content">
+      <div class="loading">Loading…</div>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/sql.js@1.15.2/dist/sql-wasm.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/navmenu.js"></script>
+  <script src="js/snake-plot.js"></script>
+  <script src="js/chemokine-diagram.js"></script>
+  <script src="js/chemokine.js"></script>
+</body>
+</html>
