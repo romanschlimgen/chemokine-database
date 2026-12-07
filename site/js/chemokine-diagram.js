@@ -34,6 +34,62 @@ const HELIX_GRID_PER_ROW = 3;
 const HELIX_GRID_DX = RESIDUE_RADIUS * 2.3;
 const HELIX_GRID_DY = RESIDUE_RADIUS * 2.1;
 
+// A chemokine's folded diagram naturally has a much smaller tight-fit
+// bounding box than the receptor's snake plot (70-100-ish residues vs.
+// ~350), so auto-fitting each to the same 70%-of-panel width independently
+// renders chemokine residues noticeably larger than receptor ones. Padding
+// every chemokine viewBox out to roughly the snake plot's own width (which
+// stays in the same ~850-900 range across every receptor in this dataset)
+// makes both read at about the same residue-circle size. Divided by 1.15 so
+// the rendered circles come out ~15% larger than the receptor's own
+// (apparent size is inversely proportional to viewBox width, for a fixed
+// container width).
+const CHEMOKINE_TARGET_VBW = 870 / 1.15;
+
+// Grows a running bounding box to cover a label's rendered rect (drawLabel
+// centers a width x 20 rounded box on (x, y)) — needed because, unlike the
+// residue circles, labels aren't otherwise included in the bbox the viewBox
+// is sized from, which is what let "Cys Motif"/"N-term" hang outside the
+// panel: those labels sit further out (to the left of the leftmost column)
+// than any residue circle does.
+function extendForLabel(box, x, y, width, height = 20) {
+  box.minX = Math.min(box.minX, x - width / 2);
+  box.maxX = Math.max(box.maxX, x + width / 2);
+  box.minY = Math.min(box.minY, y - height / 2);
+  box.maxY = Math.max(box.maxY, y + height / 2);
+}
+
+function extendForPoint(box, x, y) {
+  box.minX = Math.min(box.minX, x);
+  box.maxX = Math.max(box.maxX, x);
+  box.minY = Math.min(box.minY, y);
+  box.maxY = Math.max(box.maxY, y);
+}
+
+// Turns a tight content bounding box into final viewBox coordinates: a
+// small fixed pad on every side, then — if that's still narrower than
+// CHEMOKINE_TARGET_VBW — extra padding (scaling both axes together, so the
+// content's own proportions don't distort) to reach it. The extra width
+// goes entirely on the right (vbX stays put) rather than split evenly, so
+// the content hugs the viewBox's left edge the same way the receptor snake
+// plot's own (already content-filling) viewBox does — which is what lets
+// .diagram-svg's shared translateX(-20%) push both diagrams equally far
+// left in the panel, leaving matching room on the right for the floating
+// Validated-ligands/-receptors card.
+function finalizeChemokineViewBox(box, pad) {
+  let vbX = box.minX - pad, vbY = box.minY - pad;
+  let vbW = box.maxX - box.minX + pad * 2;
+  let vbH = box.maxY - box.minY + pad * 2;
+  if (vbW < CHEMOKINE_TARGET_VBW) {
+    const scale = CHEMOKINE_TARGET_VBW / vbW;
+    const newVbH = vbH * scale;
+    vbY -= (newVbH - vbH) / 2;
+    vbW = CHEMOKINE_TARGET_VBW;
+    vbH = newVbH;
+  }
+  return { vbX, vbY, vbW, vbH };
+}
+
 function layoutChemokineSequence(residues) {
   const points = [];
   for (let i = 0; i < residues.length; i++) {
@@ -64,27 +120,21 @@ function renderPlainChemokineDiagram(svg, residues) {
   let circles = "";
   for (const p of points) circles += drawResidue(p.x, p.y, p.aa, p.resnum, RESIDUE_RADIUS, "chemokine", p.gn);
 
+  const box = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
+  for (const p of points) extendForPoint(box, p.x, p.y);
+
   let labels = "";
   if (points.length) {
     const first = points[0], last = points[points.length - 1];
-    labels += drawLabel(first.x, first.y - 25 * CHEMOKINE_Y_DIR, "N-term", 50);
-    labels += drawLabel(last.x, last.y + 25 * CHEMOKINE_Y_DIR, "C-term", 50);
+    const nTermY = first.y - 25 * CHEMOKINE_Y_DIR, cTermY = last.y + 25 * CHEMOKINE_Y_DIR;
+    labels += drawLabel(first.x, nTermY, "N-term", 50);
+    labels += drawLabel(last.x, cTermY, "C-term", 50);
+    extendForLabel(box, first.x, nTermY, 50);
+    extendForLabel(box, last.x, cTermY, 50);
   }
 
-  const pad = 40;
-  const minX = Math.min(...points.map((p) => p.x));
-  const maxX = Math.max(...points.map((p) => p.x));
-  const minY = Math.min(...points.map((p) => p.y));
-  const maxY = Math.max(...points.map((p) => p.y));
-  return {
-    paths,
-    circles,
-    labels,
-    vbX: minX - pad,
-    vbY: minY - pad - 20,
-    vbW: maxX - minX + pad * 2,
-    vbH: maxY - minY + pad * 2 + 40,
-  };
+  const { vbX, vbY, vbW, vbH } = finalizeChemokineViewBox(box, 40);
+  return { paths, circles, labels, vbX, vbY, vbW, vbH };
 }
 
 // A straight single-file beta strand: one residue per row, directly
@@ -314,30 +364,8 @@ function renderSectionedChemokineDiagram(svg, residues) {
   if (b2b3Layout) addCircles(b2b3Layout.points, "b2b3");
   if (b3hLayout) addCircles(b3hLayout.points, "b3h");
 
-  // ---- labels ----
-  if (ntcPoints.length) {
-    const first = ntcPoints[0], last = ntcPoints[ntcPoints.length - 1];
-    labels += drawLabel(first.x - 45, (first.y + last.y) / 2, "N-term", 60);
-  }
-  if (cxPoints.length) {
-    const first = cxPoints[0], last = cxPoints[cxPoints.length - 1];
-    labels += drawLabel(first.x - 50, (first.y + last.y) / 2, "Cys Motif", 80);
-  }
-  if (nloopLayout) labels += drawLabel(nloopLayout.label.x, nloopLayout.label.y, nloopLayout.label.text, 60);
-  if (b1.first) labels += drawLabel(b1.first.x + 28, (b1.first.y + b1.last.y) / 2, "B1", 32);
-  if (b2.first) labels += drawLabel(b2.first.x + 28, (b2.first.y + b2.last.y) / 2, "B2", 32);
-  if (b3.first) labels += drawLabel(b3.first.x + 28, (b3.first.y + b3.last.y) / 2, "B3", 32);
-  if (b1b2Layout) labels += drawLabel(b1b2Layout.label.x, b1b2Layout.label.y, b1b2Layout.label.text, 55);
-  if (b2b3Layout) labels += drawLabel(b2b3Layout.label.x, b2b3Layout.label.y, b2b3Layout.label.text, 55);
-  if (helix.points.length) {
-    const topY = Math.min(...helix.points.map((p) => p.y));
-    const midX = (helix.points[0].x + helix.points[helix.points.length - 1].x) / 2;
-    labels += drawLabel(midX, topY - 20, "Helix", 45);
-  }
-  if (ctPoints.length) labels += drawLabel(ctPoints[ctPoints.length - 1].x, ctPoints[ctPoints.length - 1].y - 25, "C-term", 50);
-
-  // ---- bounding box ----
-  let minX = Infinity, minY = Infinity, maxXv = -Infinity, maxYv = -Infinity;
+  // ---- bounding box (residues first, so label placement below can see it) ----
+  const box = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   const allPoints = [
     ...ntcColumn.points, ...cxColumn.points, ...b1.points, ...b2.points, ...b3.points, ...helix.points, ...ctPoints,
     ...(nloopLayout ? nloopLayout.points : []),
@@ -345,22 +373,42 @@ function renderSectionedChemokineDiagram(svg, residues) {
     ...(b2b3Layout ? b2b3Layout.points : []),
     ...(b3hLayout ? b3hLayout.points : []),
   ];
-  for (const p of allPoints) {
-    if (p.x < minX) minX = p.x;
-    if (p.x > maxXv) maxXv = p.x;
-    if (p.y < minY) minY = p.y;
-    if (p.y > maxYv) maxYv = p.y;
-  }
-  const pad = 50;
-  return {
-    paths,
-    circles,
-    labels,
-    vbX: minX - pad,
-    vbY: minY - pad - 20,
-    vbW: maxXv - minX + pad * 2,
-    vbH: maxYv - minY + pad * 2 + 20,
+  for (const p of allPoints) extendForPoint(box, p.x, p.y);
+
+  // ---- labels ---- (each one also grows the bounding box to cover its own
+  // rect — several of these, like "Cys Motif"/"N-term", sit further out
+  // than any residue circle does, which is what let them hang outside the
+  // panel when the box was based on residue positions alone)
+  const label = (x, y, text, width) => {
+    labels += drawLabel(x, y, text, width);
+    extendForLabel(box, x, y, width);
   };
+  if (ntcPoints.length) {
+    const first = ntcPoints[0], last = ntcPoints[ntcPoints.length - 1];
+    label(first.x - 45, (first.y + last.y) / 2, "N-term", 60);
+  }
+  if (cxPoints.length) {
+    const first = cxPoints[0], last = cxPoints[cxPoints.length - 1];
+    label(first.x - 50, (first.y + last.y) / 2, "Cys Motif", 80);
+  }
+  if (nloopLayout) label(nloopLayout.label.x, nloopLayout.label.y, nloopLayout.label.text, 60);
+  if (b1.first) label(b1.first.x + 28, (b1.first.y + b1.last.y) / 2, "B1", 32);
+  if (b2.first) label(b2.first.x + 28, (b2.first.y + b2.last.y) / 2, "B2", 32);
+  if (b3.first) label(b3.first.x + 28, (b3.first.y + b3.last.y) / 2, "B3", 32);
+  if (b1b2Layout) label(b1b2Layout.label.x, b1b2Layout.label.y, b1b2Layout.label.text, 55);
+  if (b2b3Layout) label(b2b3Layout.label.x, b2b3Layout.label.y, b2b3Layout.label.text, 55);
+  if (helix.points.length) {
+    const topY = Math.min(...helix.points.map((p) => p.y));
+    const midX = (helix.points[0].x + helix.points[helix.points.length - 1].x) / 2;
+    label(midX, topY - 20, "Helix", 45);
+  }
+  if (ctPoints.length) {
+    const last = ctPoints[ctPoints.length - 1];
+    label(last.x, last.y - 25, "C-term", 50);
+  }
+
+  const { vbX, vbY, vbW, vbH } = finalizeChemokineViewBox(box, 50);
+  return { paths, circles, labels, vbX, vbY, vbW, vbH };
 }
 
 function renderChemokineDiagram(svgSelector, { residues }) {
