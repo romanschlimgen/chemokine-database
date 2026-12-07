@@ -359,3 +359,17 @@ a.pair-link:hover { text-decoration: underline; }
    identically. */
 .validated-ligands-card,
 .validated-receptors-card { top: 60px; }
+
+/* Below ~900px the diagram's own content (not just its 70%-width SVG box)
+   runs into the card's fixed 240px width before there's room to shrink the
+   diagram further, so the floating layout is dropped in favor of stacking
+   the card above the diagram instead of overlapping it. */
+@media (max-width: 900px) {
+  .validated-ligands-card,
+  .validated-receptors-card {
+    position: static;
+    width: auto;
+    margin: 0 0 16px;
+  }
+  .diagram-svg { width: 100%; transform: none; }
+}

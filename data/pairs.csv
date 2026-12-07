@@ -1,8 +1,29 @@
 pair_id,receptor_id,chemokine_id,pair_type,model_confidence,structure_file,receptor_chain,chemokine_chain,notes
-CXCR4_CXCL12,CXCR4,CXCL12,validated,,CXCR4_CXCL12.pdb,A,B,Demo pair carried over from the original site. model_confidence left blank pending the new modeling pipeline.
-CXCR4_CXCL4,CXCR4,CXCL4,tested,,CXCR4_CXCL4.pdb,A,B,BRET binding tested.
-CXCR4_CXCL9,CXCR4,CXCL9,tested,,CXCR4_CXCL9.pdb,A,B,BRET binding tested.
-CXCR4_CXCL10,CXCR4,CXCL10,tested,,CXCR4_CXCL10.pdb,A,B,BRET binding tested.
-CXCR4_CXCL11,CXCR4,CXCL11,tested,,CXCR4_CXCL11.pdb,A,B,BRET binding tested.
-CXCR4_CXCL13,CXCR4,CXCL13,tested,,,,,BRET binding tested; no structural model yet.
+CXCR4_CXCL12,CXCR4,CXCL12,validated,,CXCR4_CXCL12.cif,A,B,Demo pair carried over from the original site. model_confidence left blank pending the new modeling pipeline. Structure replaced with an AlphaFold 3 model.
+CXCR4_CXCL4,CXCR4,CXCL4,tested,,CXCR4_CXCL4.cif,A,B,BRET binding tested. Structure replaced with an AlphaFold 3 model.
+CXCR4_CXCL9,CXCR4,CXCL9,tested,,CXCR4_CXCL9.cif,A,B,BRET binding tested. Structure replaced with an AlphaFold 3 model.
+CXCR4_CXCL10,CXCR4,CXCL10,tested,,CXCR4_CXCL10.cif,A,B,BRET binding tested. Structure replaced with an AlphaFold 3 model.
+CXCR4_CXCL11,CXCR4,CXCL11,tested,,CXCR4_CXCL11.cif,A,B,BRET binding tested. Structure replaced with an AlphaFold 3 model.
+CXCR4_CXCL13,CXCR4,CXCL13,tested,,CXCR4_CXCL13.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
 CXCR4_CXCL14,CXCR4,CXCL14,tested,,,,,BRET binding tested; no structural model yet.
+ACKR3_CXCL4,ACKR3,CXCL4,tested,,ACKR3_CXCL4.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+ACKR3_CXCL9,ACKR3,CXCL9,tested,,ACKR3_CXCL9.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+ACKR3_CXCL10,ACKR3,CXCL10,tested,,ACKR3_CXCL10.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+ACKR3_CXCL11,ACKR3,CXCL11,validated,,ACKR3_CXCL11.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+ACKR3_CXCL12,ACKR3,CXCL12,validated,,ACKR3_CXCL12.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+ACKR3_CXCL13,ACKR3,CXCL13,tested,,ACKR3_CXCL13.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+ACKR3_CXCL14,ACKR3,CXCL14,tested,,,,,BRET binding tested; no structural model yet.
+CXCR5_CXCL4,CXCR5,CXCL4,tested,,CXCR5_CXCL4.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+CXCR5_CXCL9,CXCR5,CXCL9,tested,,CXCR5_CXCL9.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+CXCR5_CXCL10,CXCR5,CXCL10,tested,,CXCR5_CXCL10.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+CXCR5_CXCL11,CXCR5,CXCL11,tested,,CXCR5_CXCL11.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+CXCR5_CXCL12,CXCR5,CXCL12,tested,,CXCR5_CXCL12.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+CXCR5_CXCL13,CXCR5,CXCL13,validated,,CXCR5_CXCL13.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+CXCR5_CXCL14,CXCR5,CXCL14,tested,,,,,BRET binding tested; no structural model yet.
+CXCR3A_CXCL4,CXCR3A,CXCL4,tested,,CXCR3A_CXCL4.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+CXCR3A_CXCL9,CXCR3A,CXCL9,validated,,CXCR3A_CXCL9.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+CXCR3A_CXCL10,CXCR3A,CXCL10,validated,,CXCR3A_CXCL10.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+CXCR3A_CXCL11,CXCR3A,CXCL11,validated,,CXCR3A_CXCL11.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+CXCR3A_CXCL12,CXCR3A,CXCL12,tested,,CXCR3A_CXCL12.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+CXCR3A_CXCL13,CXCR3A,CXCL13,tested,,CXCR3A_CXCL13.cif,A,B,BRET binding tested. Structure is an AlphaFold 3 model.
+CXCR3A_CXCL14,CXCR3A,CXCL14,tested,,,,,BRET binding tested; no structural model yet.

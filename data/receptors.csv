@@ -1,2 +1,5 @@
 receptor_id,name,gene_name,family,uniprot_id,notes,tm1_start,tm1_end,tm2_start,tm2_end,tm3_start,tm3_end,tm4_start,tm4_end,tm5_start,tm5_end,tm6_start,tm6_end,tm7_start,tm7_end,h8_start,h8_end
 CXCR4,CXCR4,CXCR4,Class A GPCR (chemokine receptor),P61073,Carried over from the original site as the single worked example.,30,66,71,100,105,140,149,175,193,229,234,268,273,305,306,318
+ACKR3,ACKR3,ACKR3,Class A GPCR (atypical chemokine receptor),P25106,"Atypical chemokine receptor (formerly CXCR7); scavenges/transduces via beta-arrestin, not G-protein.",41,72,77,106,113,148,160,183,204,242,245,281,286,318,319,333
+CXCR5,CXCR5,CXCR5,Class A GPCR (chemokine receptor),P32302,,48,79,84,113,118,153,162,188,213,247,253,288,293,325,326,338
+CXCR3A,CXCR3-A,CXCR3,Class A GPCR (chemokine receptor),P49682,"CXCR3 isoform A, the canonical UniProt sequence (as opposed to the N-terminally extended CXCR3-B isoform).",45,81,86,115,120,155,166,190,208,245,249,284,289,321,322,336

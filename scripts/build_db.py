@@ -45,11 +45,45 @@ def parse_pdb_atoms(pdb_path, chain_id):
     return residues
 
 
-def compute_contacts(pdb_path, chain_a, chain_b, cutoff=CONTACT_CUTOFF_ANGSTROM):
+def parse_mmcif_atoms(cif_path, chain_id):
+    """Same return shape as parse_pdb_atoms, for the mmCIF files AlphaFold 3
+    outputs (modelcif's _atom_site loop; auth_asym_id/auth_seq_id are the
+    chain/residue numbering that matches what the rest of this pipeline, and
+    GPCRdb, use)."""
+    residues = {}
+    columns = None
+    with open(cif_path, encoding="utf-8") as f:
+        for line in f:
+            if line.startswith("_atom_site."):
+                if columns is None:
+                    columns = []
+                columns.append(line.strip().split(".", 1)[1])
+                continue
+            if not line.startswith(("ATOM", "HETATM")):
+                continue
+            fields = line.split()
+            row = dict(zip(columns, fields))
+            if row["auth_asym_id"] != chain_id:
+                continue
+            resname = row["label_comp_id"]
+            resnum = int(row["auth_seq_id"])
+            coords = (float(row["Cartn_x"]), float(row["Cartn_y"]), float(row["Cartn_z"]))
+            entry = residues.setdefault(resnum, {"resname": resname, "coords": []})
+            entry["coords"].append(coords)
+    return residues
+
+
+def parse_structure_atoms(structure_path, chain_id):
+    if Path(structure_path).suffix.lower() == ".cif":
+        return parse_mmcif_atoms(structure_path, chain_id)
+    return parse_pdb_atoms(structure_path, chain_id)
+
+
+def compute_contacts(structure_path, chain_a, chain_b, cutoff=CONTACT_CUTOFF_ANGSTROM):
     """Real inter-chain residue contacts from atomic coordinates (min heavy-atom
     distance <= cutoff), not placeholder data."""
-    res_a = parse_pdb_atoms(pdb_path, chain_a)
-    res_b = parse_pdb_atoms(pdb_path, chain_b)
+    res_a = parse_structure_atoms(structure_path, chain_a)
+    res_b = parse_structure_atoms(structure_path, chain_b)
     contacts = []
     for resnum_a, info_a in res_a.items():
         coords_a = np.array(info_a["coords"])
@@ -190,7 +224,7 @@ def main():
         # Full receptor sequence for its dedicated receptor page + snake plot —
         # taken from the first structure we see for this receptor (CSV order).
         if p["receptor_id"] not in receptor_seq_done:
-            receptor_res = parse_pdb_atoms(src, p["receptor_chain"])
+            receptor_res = parse_structure_atoms(src, p["receptor_chain"])
             gn_csv = DATA_DIR / "generic_numbers" / f"{p['receptor_id']}.csv"
             generic_numbers = (
                 {int(r["resnum"]): r["generic_number"] for r in read_csv(gn_csv)}
@@ -213,7 +247,7 @@ def main():
 
         # Same, for the chemokine's own dedicated page + sequence diagram.
         if p["chemokine_id"] not in chemokine_seq_done:
-            chemokine_res = parse_pdb_atoms(src, p["chemokine_chain"])
+            chemokine_res = parse_structure_atoms(src, p["chemokine_chain"])
             section_csv = DATA_DIR / "chemokine_sections" / f"{p['chemokine_id']}.csv"
             sections = {}
             ccns = {}
@@ -253,7 +287,7 @@ def main():
         # Every residue in both chains, contact or not, so the diagram can show
         # the whole sequence rather than just the subset that happens to touch.
         for role, chain_id in (("receptor", p["receptor_chain"]), ("chemokine", p["chemokine_chain"])):
-            res = parse_pdb_atoms(src, chain_id)
+            res = parse_structure_atoms(src, chain_id)
             cur.executemany(
                 "INSERT INTO residues VALUES (:pair_id, :chain_role, :resnum, :resname)",
                 [
