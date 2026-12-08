@@ -91,7 +91,7 @@ function kdCellColor(kdNm, minLogKd, maxLogKd) {
           const title =
             isValidated && hasKd
               ? `${r.name} – ${c.name}: Kd ${pair.kd_nm} nM`
-              : `${r.name} – ${c.name}: tested, not validated`;
+              : `${r.name} – ${c.name}: tested, non-binding`;
           return `<td class="matrix-cell" data-col="${escapeMatrixHtml(c.chemokine_id)}" style="background:${bg}">
             <a href="pair.html?pair=${encodeURIComponent(pair.pair_id)}" title="${escapeMatrixHtml(title)}"></a>
           </td>`;
@@ -120,7 +120,7 @@ function kdCellColor(kdNm, minLogKd, maxLogKd) {
         </div>
         <div class="matrix-legend-row">
           <span class="matrix-legend-swatch" style="background:${MATRIX_GREY}"></span>
-          <span>Tested, not validated</span>
+          <span>Tested, Non-Binding</span>
         </div>
       </div>
     </div>
