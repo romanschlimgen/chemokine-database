@@ -138,6 +138,16 @@ nav.site-nav .nav-search input:focus { outline: none; border-color: var(--accent
 
 nav.site-nav .nav-search { position: relative; }
 
+/* .nav-right is itself a single flex item of nav.site-nav, so nav.site-nav's
+   own flex-wrap only ever had room to wrap between .nav-left and .nav-right
+   as whole blocks — never between the links/search inside .nav-right, which
+   is what let them run off a phone-width screen instead of wrapping. */
+@media (max-width: 640px) {
+  nav.site-nav .nav-right { flex-wrap: wrap; row-gap: 10px; }
+  nav.site-nav .nav-search { flex: 1 1 100%; }
+  nav.site-nav .nav-search input { width: 100%; }
+}
+
 nav.site-nav .nav-search-results {
   display: none;
   position: absolute;
@@ -268,15 +278,22 @@ a.pair-link:hover { text-decoration: underline; }
 .pair-meta span { margin-right: 16px; }
 
 /* Interaction matrix (index.html, above the searchable pairs table) */
-#pairMatrixContainer { display: flex; justify-content: center; }
+#pairMatrixContainer { display: flex; justify-content: center; max-width: 100%; }
 
 .matrix-layout {
   display: flex;
   align-items: center;
   gap: 32px;
+  max-width: 100%;
+  min-width: 0;
 }
 
-.matrix-scroll { overflow-x: auto; }
+/* Flex items default to min-width: auto (never shrinking below their own
+   content), so without this the table's natural width would push the panel —
+   and the whole page — wider than the viewport instead of scrolling in
+   place. min-width: 0 lets this shrink so overflow-x can actually kick in. */
+.matrix-scroll { overflow-x: auto; min-width: 0; }
+.matrix-legend { flex-shrink: 0; }
 
 table.pair-matrix {
   width: auto;
@@ -368,6 +385,20 @@ table.pair-matrix td.matrix-cell-empty { background: none; }
   height: 16px;
   border-radius: 3px;
   border: 1px solid var(--border);
+}
+
+/* Below ~640px there's no room for the matrix and its legend side by side
+   (even shrunk, a receptor-name column plus 7 chemokine columns barely fits
+   a phone's width), so the legend drops below the (still horizontally
+   scrollable, if needed) matrix instead, and cells/labels shrink to fit as
+   much of it on-screen at once as possible. */
+@media (max-width: 640px) {
+  .matrix-layout { flex-direction: column; align-items: stretch; gap: 16px; }
+  .matrix-legend { flex-direction: row; justify-content: center; gap: 24px; }
+  .matrix-legend-scale { flex-direction: row; }
+  .matrix-legend-gradient { width: 70px; height: 14px; background: linear-gradient(to right, var(--accent), #ffffff); }
+  table.pair-matrix th { font-size: 12px; padding: 4px 6px; }
+  table.pair-matrix td.matrix-cell { width: 34px; height: 30px; }
 }
 
 .panel {
